@@ -23,7 +23,7 @@ const treat=id=>S.treats.find(t=>t.id===id);
 const ownerOf=m=>{const t=treat(m.tid);return t?person(t.pid):null};
 const ini=n=>esc((n||'?').trim().charAt(0).toUpperCase());
 const av=p=>`<span class="av" style="background:${esc(p.c)}">${ini(p.name)}</span>`;
-let view=today,edit=null,confirmDel=false;
+let view=today,edit=null,confirmDel=false,showDone=false;
 try{view=sessionStorage.getItem('trt-view')||today}catch(e){}
 if(S.sel!=='all'&&!person(S.sel))S.sel=S.people.length?S.people[0].id:'all';
 const visMeds=()=>S.meds.filter(m=>{const p=ownerOf(m);return p&&(S.sel==='all'||p.id===S.sel)});
@@ -61,36 +61,44 @@ function render(){
  if(isEdit('person','new'))h+=personForm({});
  const cur=S.sel!=='all'?person(S.sel):null;
  if(cur&&isEdit('person',cur.id))h+=personForm(cur);
- if(S.people.length){
-  h+=`<div class="acts0"><button class="pill pri" data-act="addtreat">+ Nouveau traitement</button>${cur&&!isEdit('person',cur.id)?`<button class="pill" data-act="editperson">Modifier ${esc(cur.name)}</button>`:''}</div>`;
-  if(isEdit('treat','new'))h+=treatForm({});
- }else if(!edit)h+='<p class="empty">Commencez par ajouter une personne avec le bouton « + Personne ».</p>';
- const vm=visMeds();
- if(vm.length){
-  const[a,z]=range();if(view<a||view>z)view=today;
-  h+='<div class="strip">';
-  for(let x=a;x<=z;x=add(x,1)){const it=items(x),dn=it.filter(i=>S.done[i.key]).length,p=it.length?Math.round(dn/it.length*100):0;
-   h+=`<button class="chip${x===view?' sel':''}${x===today?' td':''}" data-act="day" data-id="${x}" aria-label="${fmt(x)}, ${dn} sur ${it.length}">${fmt(x,{weekday:'short'}).replace('.','')}<b style="--p:${p}"><span>${pd(x).getDate()}</span></b>${x===today?'auj.':fmt(x,{month:'short'}).replace('.','')}</button>`}
-  h+='</div>';
-  const it=items(view),dn=it.filter(i=>S.done[i.key]).length;
-  h+=`<section class="day"><div class="dh"><button class="nav" data-act="go" data-id="-1" aria-label="Jour précédent">‹</button><div class="t"><h3>${view===today?'Aujourd’hui':fmt(view)}</h3><p>${view===today?fmt(view)+' · ':''}${dn} / ${it.length} prise${it.length>1?'s':''} faite${it.length>1?'s':''}</p></div><button class="nav" data-act="go" data-id="1" aria-label="Jour suivant">›</button></div>`;
-  if(!it.length)h+='<p class="empty">Rien à prendre ce jour-là.</p>';
-  let last='';for(const i of it){if(i.t!==last){h+=`<div class="slot">${hhmm(i.t)}</div>`;last=i.t}const on=!!S.done[i.key],p=ownerOf(i.m);
-   h+=`<button class="dose${on?' on':''}" data-act="tick" data-id="${esc(i.key)}" aria-pressed="${on}">${S.sel==='all'?av(p):`<span class="dot" style="background:${esc(i.m.c)}"></span>`}<span class="x"><strong>${S.sel==='all'?esc(p.name)+' · ':''}${esc(i.m.n)}</strong>${i.m.d?`<small>${esc(i.m.d)}</small>`:''}</span><span class="ck">${on?'✓':''}</span></button>`}
-  if(view!==today)h+='<button class="pill" data-act="today" style="margin:6px 0 10px">Revenir à aujourd’hui</button>';
-  h+='</section>';
+ if(!S.people.length){if(!edit)h+='<p class="empty">Commencez par ajouter une personne avec le bouton « + Personne ».</p>'}
+ else{
+  const tab=S.tab==='trt'?'trt':'jour';
+  h+=`<div class="seg" role="tablist" aria-label="Affichage"><button role="tab" aria-selected="${tab==='jour'}" class="${tab==='jour'?'on':''}" data-act="tab" data-id="jour">Prises du jour</button><button role="tab" aria-selected="${tab==='trt'}" class="${tab==='trt'?'on':''}" data-act="tab" data-id="trt">${cur?'Traitements':'Tous les traitements'}</button></div>`;
+  if(tab==='jour'){
+   const vm=visMeds();
+   if(vm.length){
+    const[a,z]=range();if(view<a||view>z)view=today;
+    h+='<div class="strip">';
+    for(let x=a;x<=z;x=add(x,1)){const it=items(x),dn=it.filter(i=>S.done[i.key]).length,p=it.length?Math.round(dn/it.length*100):0;
+     h+=`<button class="chip${x===view?' sel':''}${x===today?' td':''}" data-act="day" data-id="${x}" aria-label="${fmt(x)}, ${dn} sur ${it.length}">${fmt(x,{weekday:'short'}).replace('.','')}<b style="--p:${p}"><span>${pd(x).getDate()}</span></b>${x===today?'auj.':fmt(x,{month:'short'}).replace('.','')}</button>`}
+    h+='</div>';
+    const it=items(view),dn=it.filter(i=>S.done[i.key]).length;
+    h+=`<section class="day"><div class="dh"><button class="nav" data-act="go" data-id="-1" aria-label="Jour précédent">‹</button><div class="t"><h3>${view===today?'Aujourd’hui':fmt(view)}</h3><p>${view===today?fmt(view)+' · ':''}${dn} / ${it.length} prise${it.length>1?'s':''} faite${it.length>1?'s':''}</p></div><button class="nav" data-act="go" data-id="1" aria-label="Jour suivant">›</button></div>`;
+    if(!it.length)h+='<p class="empty">Rien à prendre ce jour-là.</p>';
+    const doseHTML=(i,withTime)=>{const on=!!S.done[i.key],p=ownerOf(i.m);return `<button class="dose${on?' on':''}" data-act="tick" data-id="${esc(i.key)}" aria-pressed="${on}">${S.sel==='all'?av(p):`<span class="dot" style="background:${esc(i.m.c)}"></span>`}<span class="x">${withTime?`<em class=\"tm\">${hhmm(i.t)}</em>`:''}<strong>${S.sel==='all'?esc(p.name)+' · ':''}${esc(i.m.n)}</strong>${i.m.d?`<small>${esc(i.m.d)}</small>`:''}</span><span class="ck">${on?'✓':''}</span></button>`};
+    const todo=it.filter(i=>!S.done[i.key]),fait=it.filter(i=>S.done[i.key]);
+    if(it.length&&!todo.length)h+='<p class="alldone">✓ Toutes les prises de la journée sont faites.</p>';
+    let last='';for(const i of todo){if(i.t!==last){h+=`<div class="slot">${hhmm(i.t)}</div>`;last=i.t}h+=doseHTML(i,false)}
+    if(fait.length)h+=`<details class="faits"${showDone?' open':''}><summary>Prises faites (${fait.length})</summary><p class="hint">Appuyez sur une prise pour la décocher.</p>${fait.map(i=>doseHTML(i,true)).join('')}</details>`;
+    if(view!==today)h+='<button class="pill" data-act="today" style="margin:6px 0 10px">Revenir à aujourd’hui</button>';
+    h+='</section>';
+   }else h+='<p class="empty">Aucune prise prévue.</p><button class="pill pri" data-act="tab" data-id="trt">+ Ajouter un traitement</button>';
+  }else{
+   h+=`<div class="acts0"><button class="pill pri" data-act="addtreat">+ Nouveau traitement</button>${cur&&!isEdit('person',cur.id)?`<button class="pill" data-act="editperson">Modifier ${esc(cur.name)}</button>`:''}</div>`;
+   if(isEdit('treat','new'))h+=treatForm({});
+   const ts=visTreats();
+   const active=t=>{const ms=S.meds.filter(m=>m.tid===t.id);return !ms.length||ms.some(m=>end(m)>=today)};
+   if(ts.length)h+=[...ts].sort((x,y)=>active(y)-active(x)).map(treatCard).join('');
+   else if(!edit)h+='<p class="empty">Aucun traitement. Appuyez sur « + Nouveau traitement » pour en créer un.</p>';
+  }
  }
- const ts=visTreats();
- if(ts.length){
-  h+=`<h2>${cur?'Traitements de '+esc(cur.name):'Tous les traitements'}</h2>`;
-  const active=t=>{const ms=S.meds.filter(m=>m.tid===t.id);return !ms.length||ms.some(m=>end(m)>=today)};
-  h+=[...ts].sort((x,y)=>active(y)-active(x)).map(treatCard).join('');
- }else if(S.people.length&&!edit)h+='<p class="empty">Aucun traitement. Appuyez sur « + Nouveau traitement » pour en créer un.</p>';
  h+='<p class="hint" style="margin-top:28px">En cas de doute sur une dose ou une durée, demandez à votre médecin ou pharmacien.</p></div>';
  root.innerHTML=h;
  const c=root.querySelector('.chip.sel');if(c)c.scrollIntoView({inline:'center',block:'nearest'});
  const f=document.getElementById('f');if(f){f.scrollIntoView({block:'start',behavior:'smooth'});if(edit&&edit.id==='new'){const i=f.querySelector('input:not([type=hidden])');if(i)i.focus({preventScroll:true})}}
 }
+root.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('faits'))showDone=e.target.open},true);
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function setView(x){view=x;try{sessionStorage.setItem('trt-view',x)}catch(e){}render()}
 function openEdit(e){edit=e;confirmDel=false;render()}
@@ -102,6 +110,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');i
   case 'go':setView(add(view,+id));break;
   case 'today':setView(today);break;
   case 'sel':S.sel=id;edit=null;render();save();break;
+  case 'tab':S.tab=id;edit=null;render();save();window.scrollTo(0,0);break;
   case 'addperson':openEdit({k:'person',id:'new'});break;
   case 'editperson':openEdit({k:'person',id:S.sel});break;
   case 'addtreat':openEdit({k:'treat',id:'new'});break;
@@ -131,7 +140,7 @@ root.addEventListener('submit',e=>{e.preventDefault();
   else{const m=S.meds.find(x=>x.id===edit.id);if(m)Object.assign(m,v)}}
  edit=null;render();save()});
 render();
-const APP_VERSION='4';
+const APP_VERSION='6';
 {const bn=document.createElement('div');bn.id='maj';bn.hidden=true;bn.setAttribute('role','status');bn.innerHTML='<span>Nouvelle version disponible</span><button type="button">Mettre à jour</button>';document.body.appendChild(bn);
  const ft=document.createElement('p');ft.className='ver';ft.textContent='Version '+APP_VERSION;document.body.appendChild(ft);
  if('serviceWorker'in navigator){let waiting=null,refreshing=false;
