@@ -79,3 +79,7 @@ select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);
 button.bar{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:inherit;cursor:pointer}
 .addm{margin-top:12px;color:var(--acc);font-weight:700}
 .tcard form{margin:10px 0}
+#maj{position:fixed;left:0;right:0;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:var(--acc);color:#fff;font-weight:700;box-shadow:0 2px 12px rgb(0 0 0/.2)}
+#maj[hidden]{display:none}
+#maj button{flex:none;min-height:40px;padding:0 16px;border-radius:20px;border:0;background:#fff;color:#1d5fd1;font-weight:700}
+.ver{text-align:center;color:var(--mute);font-size:13px;margin:0 0 max(24px,env(safe-area-inset-bottom))}

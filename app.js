@@ -131,5 +131,19 @@ root.addEventListener('submit',e=>{e.preventDefault();
   else{const m=S.meds.find(x=>x.id===edit.id);if(m)Object.assign(m,v)}}
  edit=null;render();save()});
 render();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const APP_VERSION='4';
+{const bn=document.createElement('div');bn.id='maj';bn.hidden=true;bn.setAttribute('role','status');bn.innerHTML='<span>Nouvelle version disponible</span><button type="button">Mettre à jour</button>';document.body.appendChild(bn);
+ const ft=document.createElement('p');ft.className='ver';ft.textContent='Version '+APP_VERSION;document.body.appendChild(ft);
+ if('serviceWorker'in navigator){let waiting=null,refreshing=false;
+  const show=w=>{waiting=w;bn.hidden=false};
+  bn.querySelector('button').addEventListener('click',()=>{if(!waiting)return location.reload();refreshing=true;bn.querySelector('span').textContent='Mise à jour…';waiting.postMessage('SKIP_WAITING')});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)location.reload()});
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
+   if(reg.waiting&&navigator.serviceWorker.controller)show(reg.waiting);
+   reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)show(w)})});
+   const check=()=>reg.update().catch(()=>{});
+   setInterval(check,60000);
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  }).catch(()=>{})});
+ }}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ds(new Date())!==today)location.reload()});
