@@ -95,3 +95,5 @@ button.bar{width:100%;text-align:left;background:none;border:0;border-bottom:1px
 .faits .dose small{display:none}
 .tm{font-style:normal;font-weight:700;color:var(--mute);font-size:14px;display:block}
 .alldone{background:var(--bg);border:1px solid var(--acc);color:var(--acc);border-radius:14px;padding:14px 16px;font-weight:700;margin:14px 0 4px}
+form input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+.row>div{min-width:0;overflow:hidden}
