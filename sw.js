@@ -1,5 +1,5 @@
 // Changer VERSION à chaque mise à jour : les téléphones afficheront le bandeau « Nouvelle version disponible ».
-const VERSION='6';
+const VERSION='7';
 const CACHE='traitements-v'+VERSION;
 const FILES=['./','index.html','style.css','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});

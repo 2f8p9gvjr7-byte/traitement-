@@ -80,7 +80,7 @@ function render(){
     const todo=it.filter(i=>!S.done[i.key]),fait=it.filter(i=>S.done[i.key]);
     if(it.length&&!todo.length)h+='<p class="alldone">✓ Toutes les prises de la journée sont faites.</p>';
     let last='';for(const i of todo){if(i.t!==last){h+=`<div class="slot">${hhmm(i.t)}</div>`;last=i.t}h+=doseHTML(i,false)}
-    if(fait.length)h+=`<details class="faits"${showDone?' open':''}><summary>Prises faites (${fait.length})</summary><p class="hint">Appuyez sur une prise pour la décocher.</p>${fait.map(i=>doseHTML(i,true)).join('')}</details>`;
+    if(fait.length)h+=`<div class="faits${showDone?' open':''}"><button type="button" class="fh" data-act="faits" aria-expanded="${showDone}"><span class="chev" aria-hidden="true">›</span>Prises faites (${fait.length})<span class="fx">${showDone?'Masquer':'Afficher'}</span></button>${showDone?`<p class="hint">Appuyez sur une prise pour la décocher.</p>${fait.map(i=>doseHTML(i,true)).join('')}`:''}</div>`;
     if(view!==today)h+='<button class="pill" data-act="today" style="margin:6px 0 10px">Revenir à aujourd’hui</button>';
     h+='</section>';
    }else h+='<p class="empty">Aucune prise prévue.</p><button class="pill pri" data-act="tab" data-id="trt">+ Ajouter un traitement</button>';
@@ -98,7 +98,6 @@ function render(){
  const c=root.querySelector('.chip.sel');if(c)c.scrollIntoView({inline:'center',block:'nearest'});
  const f=document.getElementById('f');if(f){f.scrollIntoView({block:'start',behavior:'smooth'});if(edit&&edit.id==='new'){const i=f.querySelector('input:not([type=hidden])');if(i)i.focus({preventScroll:true})}}
 }
-root.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('faits'))showDone=e.target.open},true);
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function setView(x){view=x;try{sessionStorage.setItem('trt-view',x)}catch(e){}render()}
 function openEdit(e){edit=e;confirmDel=false;render()}
@@ -110,6 +109,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');i
   case 'go':setView(add(view,+id));break;
   case 'today':setView(today);break;
   case 'sel':S.sel=id;edit=null;render();save();break;
+  case 'faits':showDone=!showDone;render();break;
   case 'tab':S.tab=id;edit=null;render();save();window.scrollTo(0,0);break;
   case 'addperson':openEdit({k:'person',id:'new'});break;
   case 'editperson':openEdit({k:'person',id:S.sel});break;
@@ -140,7 +140,7 @@ root.addEventListener('submit',e=>{e.preventDefault();
   else{const m=S.meds.find(x=>x.id===edit.id);if(m)Object.assign(m,v)}}
  edit=null;render();save()});
 render();
-const APP_VERSION='6';
+const APP_VERSION='7';
 {const bn=document.createElement('div');bn.id='maj';bn.hidden=true;bn.setAttribute('role','status');bn.innerHTML='<span>Nouvelle version disponible</span><button type="button">Mettre à jour</button>';document.body.appendChild(bn);
  const ft=document.createElement('p');ft.className='ver';ft.textContent='Version '+APP_VERSION;document.body.appendChild(ft);
  if('serviceWorker'in navigator){let waiting=null,refreshing=false;
