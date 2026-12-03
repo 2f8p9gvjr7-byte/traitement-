@@ -97,3 +97,20 @@ button.bar{width:100%;text-align:left;background:none;border:0;border-bottom:1px
 .alldone{background:var(--bg);border:1px solid var(--acc);color:var(--acc);border-radius:14px;padding:14px 16px;font-weight:700;margin:14px 0 4px}
 form input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
 .row>div{min-width:0;overflow:hidden}
+.pri2{border-color:var(--acc);color:var(--acc);font-weight:700}
+.scan{border:2px solid var(--acc);border-radius:18px;padding:16px;margin:12px 0 18px}
+.scan h2{margin:0 0 6px;font-size:21px}
+.scan form{border:0;padding:0;margin:0;background:none}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.file{display:inline-flex;align-items:center;margin:12px 0 4px;position:relative;cursor:pointer}
+.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:14px 0 4px}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.scprev{display:block;max-width:100%;max-height:260px;margin:10px auto 0;border-radius:10px;border:1px solid var(--line)}
+.scitem{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px;background:var(--card)}
+.scitem.off{opacity:.55}
+.scitem.off label:not(.chk),.scitem.off input:not([type=checkbox]),.scitem.off textarea,.scitem.off .row{display:none}
+.chk{display:flex!important;align-items:center;gap:10px;margin:0!important;min-height:44px;font-size:16px!important}
+.chk input{width:24px!important;height:24px;min-height:0!important;accent-color:var(--acc)}
+.warn{color:light-dark(#9a5b00,#ffc46b);font-size:14px;margin:2px 0 0;font-weight:700}
+.err{color:var(--warn);font-weight:700;font-size:15px}
+#sc-text{font-size:15px;line-height:1.45}
