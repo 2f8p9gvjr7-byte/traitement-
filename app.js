@@ -1,11 +1,11 @@
 'use strict';
 const root=document.getElementById('root');
 const KEY='traitements-famille';
-const SEED={"people": [{"id": "p1", "name": "Ahmed", "c": "#1d5fd1"}], "treats": [{"id": "t1", "pid": "p1", "name": "Opération des paupières", "note": "Dr Jean-Luc Fau · ordonnance du 9 novembre 2026"}], "meds": [{"id": "m1", "n": "Arnica 9 CH (avant l’opération)", "d": "3 granules à laisser fondre sous la langue", "c": "#d99a00", "start": "2026-12-02", "days": 2, "times": ["08:00", "13:00", "20:00"], "tid": "t1"}, {"id": "m2", "n": "Arnica 9 CH (après l’opération)", "d": "5 granules à laisser fondre sous la langue", "c": "#d99a00", "start": "2026-12-04", "days": 10, "times": ["08:00", "11:00", "14:00", "17:00", "20:00"], "tid": "t1"}, {"id": "m3", "n": "Hyloconfort collyre", "d": "1 goutte du côté opéré", "c": "#1d5fd1", "start": "2026-12-04", "days": 31, "times": ["08:00", "13:00", "20:00"], "tid": "t1"}, {"id": "m4", "n": "Spray Avène – toilette de la cicatrice", "d": "Vaporiser ou appliquer sur une compresse stérile, tamponner sur les paupières sans frotter. Toilette quotidienne, avant la pommade. Durée choisie : 1 mois, à ajuster si besoin", "c": "#3f9bc4", "start": "2026-12-04", "days": 31, "times": ["20:30"], "tid": "t1"}, {"id": "m5", "n": "Lacryadex", "d": "1 application le soir sur les cicatrices, après la toilette au spray", "c": "#c2527a", "start": "2026-12-04", "days": 7, "times": ["20:35"], "tid": "t1"}], "done": {"2026-12-02|m1|08:00": 1, "2026-12-02|m1|13:00": 1, "2026-12-02|m1|20:00": 1}, "sel": "p1", "t": 0};
+const SEED={"people":[],"treats":[],"meds":[],"done":{},"sel":"all","tab":"jour","t":0};
 let S=SEED;
 try{const L=JSON.parse(localStorage.getItem(KEY)||'null');
  if(L&&L.people)S=L;
- else{const O=JSON.parse(localStorage.getItem('mes-traitements')||'null');if(O&&O.meds)S={...SEED,meds:O.meds.map(m=>({...m,tid:m.tid||'t1'})),done:O.done||{}}}}catch(e){}
+ }catch(e){}
 const PAL=['#d99a00','#1d5fd1','#3f9bc4','#c2527a','#2e8b57','#7a5af8','#e0663a','#5d6b7a'];
 const PCOL=['#1d5fd1','#c2527a','#2e8b57','#d97706','#7a5af8','#0f766e','#9f1239','#475569'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -62,7 +62,7 @@ function render(){
  if(isEdit('person','new'))h+=personForm({});
  const cur=S.sel!=='all'?person(S.sel):null;
  if(cur&&isEdit('person',cur.id))h+=personForm(cur);
- if(!S.people.length){if(!edit)h+='<p class="empty">Commencez par ajouter une personne avec le bouton « + Personne ».</p>'}
+ if(!S.people.length){if(!edit)h+='<div class="welcome"><h2>Bienvenue</h2><p>Ajoutez la première personne à suivre : vous, un enfant, un parent… Vous pourrez ensuite lui créer un ou plusieurs traitements, à la main ou en scannant une ordonnance.</p><button class="pill pri" data-act="addperson">+ Ajouter une personne</button></div>'}
  else{
   const tab=S.tab==='trt'?'trt':'jour';
   h+=`<div class="seg" role="tablist" aria-label="Affichage"><button role="tab" aria-selected="${tab==='jour'}" class="${tab==='jour'?'on':''}" data-act="tab" data-id="jour">Prises du jour</button><button role="tab" aria-selected="${tab==='trt'}" class="${tab==='trt'?'on':''}" data-act="tab" data-id="trt">${cur?'Traitements':'Tous les traitements'}</button></div>`;
@@ -214,7 +214,7 @@ root.addEventListener('change',e=>{const t=e.target;if(!scan)return;
  else if(t.id&&t.id.startsWith('sc-on-')){t.closest('.scitem').classList.toggle('off',!t.checked)}});
 
 render();
-const APP_VERSION='9';
+const APP_VERSION='10';
 {const bn=document.createElement('div');bn.id='maj';bn.hidden=true;bn.setAttribute('role','status');bn.innerHTML='<span>Nouvelle version disponible</span><button type="button">Mettre à jour</button>';document.body.appendChild(bn);
  const ft=document.createElement('p');ft.className='ver';ft.textContent='Version '+APP_VERSION;document.body.appendChild(ft);
  if('serviceWorker'in navigator){let waiting=null,refreshing=false;
