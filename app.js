@@ -53,9 +53,12 @@ function treatCard(t){
  h+=ms.map(medRow).join('');
  h+=(edit&&edit.k==='med'&&edit.id==='new'&&edit.tid===t.id)?medForm({tid:t.id}):`<button class="pill addm" data-act="addmed" data-id="${esc(t.id)}">+ Ajouter un médicament</button>`;
  return h+'</section>'}
+let zoomLvl=0;try{zoomLvl=Math.min(2,Math.max(0,parseInt(localStorage.getItem('trt-zoom'))||0))}catch(e){}
+function applyZoom(){document.documentElement.style.setProperty('--z',[1,1.18,1.36][zoomLvl]);document.body.classList.toggle('zoomed',zoomLvl>0)}
+applyZoom();
 function render(){
  if(scan&&scan.step==='review')syncScan();
- let h='<div class="wrap"><h1>Traitements</h1><p class="sub">Cochez chaque prise au fil de la journée.</p><div class="people" role="tablist" aria-label="Personnes">';
+ const ZL=['Normal','Grand','Très grand'];let h='<div class="wrap"><div class="titre"><h1>Traitements</h1><button class="pill zoom" data-act="zoom" aria-label="Taille du texte : '+ZL[zoomLvl]+'. Appuyer pour changer">'+['A','A+','A++'][zoomLvl]+'<small>Texte</small></button></div><p class="sub">Cochez chaque prise au fil de la journée.</p><div class="people" role="tablist" aria-label="Personnes">';
  if(S.people.length>1)h+=`<button class="pchip${S.sel==='all'?' sel':''}" data-act="sel" data-id="all" role="tab" aria-selected="${S.sel==='all'}"><span class="av all">★</span>Toute la famille</button>`;
  for(const p of S.people)h+=`<button class="pchip${S.sel===p.id?' sel':''}" data-act="sel" data-id="${esc(p.id)}" role="tab" aria-selected="${S.sel===p.id}">${av(p)}${esc(p.name)}</button>`;
  h+='<button class="pchip addp" data-act="addperson">+ Personne</button></div>';
@@ -114,6 +117,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');i
   case 'sel':S.sel=id;edit=null;render();save();break;
   case 'faits':showDone=!showDone;render();break;
   case 'scanstart':case 'scanpaste':case 'scancancel':case 'scantext':case 'scanrot':scanAct(b.dataset.act);break;
+  case 'zoom':zoomLvl=(zoomLvl+1)%3;applyZoom();try{localStorage.setItem('trt-zoom',String(zoomLvl))}catch(e){}render();break;
   case 'tab':S.tab=id;edit=null;render();save();window.scrollTo(0,0);break;
   case 'addperson':openEdit({k:'person',id:'new'});break;
   case 'editperson':openEdit({k:'person',id:S.sel});break;
@@ -152,16 +156,22 @@ function setProg(p,msg){if(!scan)return;scan.prog=Math.max(0,Math.min(100,Math.r
 function onLog(m){if(m.status==='recognizing text')setProg(ocrPhase.a+(ocrPhase.b-ocrPhase.a)*m.progress,ocrPhase.label);else if(/load|init/i.test(m.status)&&ocrPhase.a<10)setProg(2+8*(m.progress||0),'Préparation du lecteur (la première fois, il se télécharge)…')}
 async function getWorker(){if(worker)return worker;const T=await loadTess();worker=await T.createWorker('fra',1,{logger:onLog});return worker}
 function rotCanvas(max){const im=scan.img,r=((scan.rot%360)+360)%360,sw=im.naturalWidth,sh=im.naturalHeight,k=Math.min(1,max/Math.max(sw,sh)),w=Math.round(sw*k),h=Math.round(sh*k),c=document.createElement('canvas'),side=r===90||r===270;c.width=side?h:w;c.height=side?w:h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(r*Math.PI/180);x.drawImage(im,-w/2,-h/2,w,h);return c}
+function enhance(c){const w=c.width,h=c.height,x=c.getContext('2d');
+ const sw=Math.max(1,Math.round(w/24)),sh=Math.max(1,Math.round(h/24)),sm=document.createElement('canvas');sm.width=sw;sm.height=sh;const sx=sm.getContext('2d');sx.imageSmoothingEnabled=true;sx.imageSmoothingQuality='high';sx.drawImage(c,0,0,sw,sh);
+ const bc=document.createElement('canvas');bc.width=w;bc.height=h;const bx=bc.getContext('2d');bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(sm,0,0,w,h);
+ const d=x.getImageData(0,0,w,h),p=d.data,q=bx.getImageData(0,0,w,h).data;
+ for(let i=0;i<p.length;i+=4){const g=.299*p[i]+.587*p[i+1]+.114*p[i+2],bg=.299*q[i]+.587*q[i+1]+.114*q[i+2]+1;let v=(g/bg*255-60)*1.342;v=v<0?0:v>255?255:v;p[i]=p[i+1]=p[i+2]=v}
+ x.putImageData(d,0,0);return c}
 function preview(){scan.preview=rotCanvas(700).toDataURL('image/jpeg',.8)}
 async function runOCR(auto){
  scan.step='ocr';scan.err='';scan.prog=0;scan.msg='Préparation du lecteur…';preview();render();
  try{const w=await getWorker();
   if(auto){const land=scan.img.naturalWidth>scan.img.naturalHeight,order=land?[90,270,0,180]:[0,180,90,270];let best={c:-1,r:0};
    for(let i=0;i<order.length;i++){if(!scan)return;scan.rot=order[i];ocrPhase={a:10+i*7,b:17+i*7,label:'Recherche du bon sens de la photo…'};
-    const r=await w.recognize(rotCanvas(900));if(r.data.confidence>best.c)best={c:r.data.confidence,r:order[i]};if(best.c>=70)break}
+    const r=await w.recognize(enhance(rotCanvas(900)));if(r.data.confidence>best.c)best={c:r.data.confidence,r:order[i]};if(best.c>=70)break}
    if(!scan)return;scan.rot=best.r;preview();render()}
   ocrPhase={a:40,b:100,label:'Lecture de l’ordonnance…'};setProg(40,ocrPhase.label);
-  const r=await w.recognize(rotCanvas(2200));if(!scan)return;
+  const r=await w.recognize(enhance(rotCanvas(2200)));if(!scan)return;
   scan.text=r.data.text;scan.conf=r.data.confidence;analyse(true);
  }catch(e){if(!scan)return;scan.step='start';scan.err='La lecture n’a pas pu se faire. Vérifiez la connexion internet (nécessaire la première fois), ou collez le texte de l’ordonnance.';render()}
 }
@@ -214,7 +224,7 @@ root.addEventListener('change',e=>{const t=e.target;if(!scan)return;
  else if(t.id&&t.id.startsWith('sc-on-')){t.closest('.scitem').classList.toggle('off',!t.checked)}});
 
 render();
-const APP_VERSION='10';
+const APP_VERSION='12';
 {const bn=document.createElement('div');bn.id='maj';bn.hidden=true;bn.setAttribute('role','status');bn.innerHTML='<span>Nouvelle version disponible</span><button type="button">Mettre à jour</button>';document.body.appendChild(bn);
  const ft=document.createElement('p');ft.className='ver';ft.textContent='Version '+APP_VERSION;document.body.appendChild(ft);
  if('serviceWorker'in navigator){let waiting=null,refreshing=false;

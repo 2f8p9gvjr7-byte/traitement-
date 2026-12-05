@@ -117,3 +117,7 @@ form input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-
 .welcome{background:var(--card);border-radius:18px;padding:18px 16px;margin-top:14px}
 .welcome h2{margin:0 0 6px}
 .welcome p{margin:0 0 14px}
+.wrap{zoom:var(--z,1)}
+.titre{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.zoom{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;min-height:52px;padding:4px 12px;font-weight:700;font-size:19px;line-height:1.1;color:var(--acc);border-color:var(--acc)}
+.zoom small{font-size:11px;font-weight:400;color:var(--mute)}
